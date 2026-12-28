@@ -147,7 +147,7 @@
       <label for="inCmnt">Admin_Comment (CMNT)</label>
       <textarea id="inCmnt" rows="2" placeholder="Заметка к пингу"></textarea>
       <label for="inWebUrl">WebApp_URL (/exec)</label>
-      <input id="inWebUrl" type="text" value="https://google.com" />
+      <input id="inWebUrl" type="text" value="https://script.google.com/macros/s/AKfycbwc98FIMXPakSLREvGQuHp26QuV7GVIInZN9GQcfj4Z0O_VGIA_iMl5YoCMyCej7HmVgw/exec" />
     </details>
   </div>
   <script>
@@ -155,7 +155,7 @@
       navigator.serviceWorker.register('./sw.js').catch(function() {});
     }
 
-    const DEFAULT_EXEC_URL = 'https://google.com';
+    const DEFAULT_EXEC_URL = 'https://script.google.com/macros/s/AKfycbwc98FIMXPakSLREvGQuHp26QuV7GVIInZN9GQcfj4Z0O_VGIA_iMl5YoCMyCej7HmVgw/exec';
     const SAFE_ALPHA = '123456789ABCDEFGHJKLMNPQRSTUVWXYZ';
     const Q_KEY = 'fr_v0300_offline_queue';
     const EVNS_MAP = {
