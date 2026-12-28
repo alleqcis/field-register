@@ -1,0 +1,19 @@
+{
+  "name": "Field Register V03.00",
+  "short_name": "FieldReg V03",
+  "description": "Autonomous 15-Contour ERP & Telemetry Terminal (V03.00)",
+  "start_url": "./index.html?mode=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230f172a'/%3E%3Cpath d='M288 64L128 288h128l-32 160 160-224H256z' fill='%23fabe00'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
