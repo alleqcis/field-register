@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Field Register V03.00</title>
+  <style>
+    :root {
+      --bg: #0f172a; --panel: #1e293b; --border: #334155;
+      --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8;
+      --green: #22c55e; --amber: #f59e0b; --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inconsolata', ui-monospace, monospace;
+      font-weight: 700; background: var(--bg); color: var(--text);
+      padding: 12px; font-size: 13px; line-height: 1.4;
+    }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .title { font-size: 15px; font-weight: 800; color: var(--accent); letter-spacing: 0.4px; }
+    .badge { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: #0284c7; color: #fff; }
+    .badge.offline { background: var(--red); }
+    .badge.ok { background: var(--green); color: #052e16; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .kv { background: #0f172a; border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; }
+    .kv-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+    .kv-val { font-size: 12px; color: var(--text); word-break: break-all; margin-top: 2px; }
+    .btn { width: 100%; border: none; border-radius: 8px; padding: 11px 12px; font-family: inherit; font-weight: 800; font-size: 14px; cursor: pointer; margin-top: 8px; }
+    .btn-primary { background: var(--green); color: #052e16; }
+    .btn-secondary { background: #334155; color: #f8fafc; font-size: 12px; padding: 8px; }
+    label { display: block; font-size: 11px; color: var(--muted); margin-top: 7px; margin-bottom: 2px; }
+    input, select, textarea { width: 100%; background: #0f172a; border: 1px solid var(--border); color: var(--text); font-family: inherit; font-weight: 700; font-size: 12px; padding: 7px 8px; border-radius: 6px; }
+    details summary { cursor: pointer; font-size: 13px; font-weight: 800; color: var(--accent); list-style: none; }
+    .status-bar { font-size: 11px; color: var(--muted); margin-top: 8px; padding: 6px 8px; background: #0f172a; border-radius: 6px; border-left: 3px solid var(--accent); }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <div class="header-row">
+      <div class="title">⚡ FIELD REGISTER V03.00</div>
+      <span id="netBadge" class="badge">INIT</span>
+    </div>
+    <div style="font-size:11px;color:var(--muted);">48-Sheet 15-Contour ERP • Offline-First PWA</div>
+
+    <div class="grid-2">
+      <div class="kv"><div class="kv-label">Device UID</div><div id="uiDevUid" class="kv-val">--------</div></div>
+      <div class="kv"><div class="kv-label">App Mode / Net</div><div id="uiAppMode" class="kv-val">STND-PWA</div></div>
+      <div class="kv"><div class="kv-label">Geohash-10</div><div id="uiGeohash" class="kv-val">LOCATING..</div></div>
+      <div class="kv"><div class="kv-label">GPS Accuracy</div><div id="uiGpsAcc" class="kv-val">----M</div></div>
+      <div class="kv"><div class="kv-label">Public IP / Colo</div><div id="uiPubIp" class="kv-val">PROBING...</div></div>
+      <div class="kv"><div class="kv-label">Offline Queue</div><div id="uiQueue" class="kv-val">000</div></div>
+    </div>
+
+    <label for="inQuickLoc" style="color:#f59e0b;font-weight:800;">📍 ОПЕРАТИВНОЕ НАЗВАНИЕ ЛОКАЦИИ (ОБЯЗАТЕЛЬНО)</label>
+    <input id="inQuickLoc" type="text" placeholder="Например: База Хургада / Аэропорт / Кафе" style="border-color:#f59e0b;" />
+
+    <button id="btnCapture" class="btn btn-primary" onclick="triggerCapture('PUSH')">⚡ CAPTURE NOW (PUSH)</button>
+    <button id="btnSync" class="btn btn-secondary" onclick="flushOfflineQueue()">↻ SYNC QUEUED RECORDS</button>
+    <div id="statusLog" class="status-bar">Ready.</div>
+  </div>
+  <div class="card">
+    <details>
+      <summary>🧭 V03.00 EVENT AXES (13 COORDINATES)</summary>
+      <div class="grid-2">
+        <div>
+          <label for="axEvnd">EVND (Потребность)</label>
+          <select id="axEvnd" onchange="updateEvnsOptions()">
+            <option value="SURV">SURV (Выживание)</option>
+            <option value="HLTH">HLTH (Здоровье)</option>
+            <option value="SHEL">SHEL (Базирование)</option>
+            <option value="SECR">SECR (Безопасность)</option>
+            <option value="CIVC">CIVC (Гражданское)</option>
+            <option value="ORDN">ORDN (Порядок/Учёт)</option>
+            <option value="FINC">FINC (Финансы)</option>
+            <option value="TOOL">TOOL (Инструменты)</option>
+            <option value="SOCL">SOCL (Социум)</option>
+            <option value="STAT">STAT (Статус)</option>
+            <option value="EMOT">EMOT (Эмоции/Отдых)</option>
+            <option value="GROW">GROW (Развитие)</option>
+            <option value="LEIS">LEIS (Досуг/Поездки)</option>
+            <option value="ALTR">ALTR (Альтруизм)</option>
+          </select>
+        </div>
+        <div>
+          <label for="axEvns">EVNS (Подвектор)</label>
+          <select id="axEvns"></select>
+        </div>
+        <div>
+          <label for="axEvfr">EVFR (Частота)</label>
+          <select id="axEvfr"><option>CONT</option><option>ROUT</option><option>CYCL</option><option selected>OCCS</option><option>RARE</option><option>UNIQ</option></select>
+        </div>
+        <div>
+          <label for="axEvdm">EVDM (Домен)</label>
+          <select id="axEvdm"><option selected>SPAT</option><option>ECON</option><option>MATR</option><option>LEGL</option><option>TECH</option><option>SOCL</option><option>SYST</option></select>
+        </div>
+        <div>
+          <label for="axEvnt">EVNT (Природа)</label>
+          <select id="axEvnt"><option>PLAN</option><option selected>VOLN</option><option>REAC</option><option>OBLG</option><option>INCD</option><option>AUTO</option></select>
+        </div>
+        <div>
+          <label for="axEvim">EVIM (Важность)</label>
+          <select id="axEvim"><option>CRIT</option><option>MAJR</option><option selected>NORM</option><option>MINR</option><option>INFO</option></select>
+        </div>
+        <div>
+          <label for="axEvts">EVTS (Статус)</label>
+          <select id="axEvts"><option>IDEA</option><option>PLAN</option><option>ACTV</option><option selected>DONE</option><option>HOLD</option><option>CANC</option><option>FAIL</option></select>
+        </div>
+        <div>
+          <label for="axEvpr">EVPR (Масштаб)</label>
+          <select id="axEvpr"><option>STAT</option><option selected>LOCL</option><option>DOMS</option><option>INTL</option><option>VIRT</option></select>
+        </div>
+        <div>
+          <label for="axEvfn">EVFN (Финансы)</label>
+          <select id="axEvfn"><option selected>ZERO</option><option>OUT_</option><option>IN__</option><option>XFER</option><option>DEBT</option><option>ASTC</option></select>
+        </div>
+        <div>
+          <label for="axEvmd">EVMD (Режим)</label>
+          <select id="axEvmd"><option selected>ACT_</option><option>PROC</option></select>
+        </div>
+        <div>
+          <label for="axEvoc">EVOC (Исход)</label>
+          <select id="axEvoc"><option>PERF</option><option selected>NORM</option><option>PART</option><option>LOSS</option><option>FAIL</option></select>
+        </div>
+        <div>
+          <label for="axEvrk">EVRK (Обратимость)</label>
+          <select id="axEvrk"><option selected>REVR</option><option>COND</option><option>IRRV</option></select>
+        </div>
+      </div>
+      <label for="axCase">CASE (Сквозное дело / Кейс)</label>
+      <input id="axCase" type="text" value="CAS-2026-001" />
+    </details>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>📶 WI-FI / SIM &amp; ENDPOINT CONFIG</summary>
+      <label for="inFloorTag">Floor / Wing Tag (LFLR)</label>
+      <input id="inFloorTag" type="text" placeholder="F01, F03, WING-B" />
+      <label for="inWfsn">WiFi_SSID_Name (WFSN)</label>
+      <input id="inWfsn" type="text" placeholder="Base_Fiber_5G" />
+      <label for="inClsm">Cell_SIM_Tag (CLSM)</label>
+      <input id="inClsm" type="text" placeholder="SIM1-WE / ESIM-VF" />
+      <label for="inCmnt">Admin_Comment (CMNT)</label>
+      <textarea id="inCmnt" rows="2" placeholder="Заметка к пингу"></textarea>
+      <label for="inWebUrl">WebApp_URL (/exec)</label>
+      <input id="inWebUrl" type="text" value="https://google.com" />
+    </details>
+  </div>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(function() {});
+    }
+
+    const DEFAULT_EXEC_URL = 'https://google.com';
+    const SAFE_ALPHA = '123456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+    const Q_KEY = 'fr_v0300_offline_queue';
+    const EVNS_MAP = {
+      SURV: ['WATR','FOOD','UTIL','CLIM'], HLTH: ['MEDC','DIAG','DENT','FITN'],
+      SHEL: ['HOUS','HOME','MOVE','COMM'], SECR: ['LEGL','FINR','INSU','DIGS'],
+      CIVC: ['TAXS','FEES','CONS','COMP'], ORDN: ['AUDT','ARCH','CLEN','PLAN'],
+      FINC: ['EARN','INVT','EXCH','DEBT'], TOOL: ['HARD','SOFT','WORK','AUTO'],
+      SOCL: ['FAML','FRND','NETW','CARE'], STAT: ['REPT','AUTH','IMG_'],
+      EMOT: ['REST','PSYC','SPIR','AEST'], GROW: ['EDUC','BOOK','SKIL'],
+      LEIS: ['TRAV','CULT','HOBB','MEAN'], ALTR: ['CHAR','VOLN','MENT','LEGC']
+    };
+
+    function updateEvnsOptions() {
+      const nd = document.getElementById('axEvnd').value;
+      const sel = document.getElementById('axEvns');
+      sel.innerHTML = '';
+      (EVNS_MAP[nd] || []).forEach(function(sub) {
+        const opt = document.createElement('option');
+        opt.value = nd + ':' + sub;
+        opt.textContent = sub;
+        sel.appendChild(opt);
+      });
+    }
+
+    function padFixed(v, len, ch, left) {
+      const s = String(v == null ? '' : v);
+      if (s.length > len) return s.slice(0, len);
+      const p = (ch || '0').repeat(len - s.length);
+      return left ? (s + p) : (p + s);
+    }
+
+    function genUid(len) {
+      let out = '';
+      for (let i = 0; i < len; i++) out += SAFE_ALPHA.charAt(Math.floor(Math.random() * SAFE_ALPHA.length));
+      return out;
+    }
+
+    function getDeviceUid() {
+      let id = localStorage.getItem('fr_v0300_duid');
+      if (!id || id.length !== 8) { id = genUid(8); localStorage.setItem('fr_v0300_duid', id); }
+      return id;
+    }
+
+    function encodeGeohash(lat, lon, prec) {
+      const b32 = '0123456789BCDEFGHJKMNPQRSTUVWXYZ';
+      let idx = 0, bit = 0, even = true, gh = '', laMin = -90, laMax = 90, loMin = -180, loMax = 180;
+      while (gh.length < prec) {
+        if (even) {
+          const mid = (loMin + loMax) / 2;
+          if (lon >= mid) { idx = idx * 2 + 1; loMin = mid; } else { idx = idx * 2; loMax = mid; }
+        } else {
+          const mid = (laMin + laMax) / 2;
+          if (lat >= mid) { idx = idx * 2 + 1; laMin = mid; } else { idx = idx * 2; laMax = mid; }
+        }
+        even = !even;
+        if (++bit === 5) { gh += b32.charAt(idx); bit = 0; idx = 0; }
+      }
+      return gh;
+    }
+
+    function getQueue() {
+      try { return JSON.parse(localStorage.getItem(Q_KEY) || '[]'); } catch (e) { return []; }
+    }
+    function setQueue(arr) {
+      localStorage.setItem(Q_KEY, JSON.stringify(arr));
+      document.getElementById('uiQueue').textContent = padFixed(arr.length, 3, '0', false);
+    }
+    function setStatus(msg) { document.getElementById('statusLog').textContent = msg; }
+
+    function getGpsFix() {
+      return new Promise(function(resolve) {
+        if (!navigator.geolocation) return resolve({ lat: null, lon: null, alt: null, acc: null, gpsStatus: 'UNSUPPORTED' });
+        navigator.geolocation.getCurrentPosition(
+          function(p) {
+            resolve({ lat: p.coords.latitude, lon: p.coords.longitude, alt: p.coords.altitude, acc: Math.round(p.coords.accuracy || 0), gpsStatus: 'OK' });
+          },
+          function(e) {
+            resolve({ lat: null, lon: null, alt: null, acc: null, gpsStatus: e.code === 1 ? 'DENIED' : 'TIMEOUT' });
+          },
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+        );
+      });
+    }
+    async function triggerCapture(trigMode) {
+      const quickName = document.getElementById('inQuickLoc').value.trim();
+      if (!quickName) {
+        setStatus('⚠️ Укажите оперативное название локации!');
+        document.getElementById('inQuickLoc').focus();
+        return;
+      }
+      setStatus('Определение GPS и сбор телеметрии V03.00...');
+      const gps = await getGpsFix();
+      if (gps.lat == null || gps.lon == null) {
+        setStatus('⚠️ GPS недоступен (' + gps.gpsStatus + '). Запись заблокирована.');
+        return;
+      }
+      const gh10 = encodeGeohash(gps.lat, gps.lon, 10);
+      document.getElementById('uiGeohash').textContent = gh10;
+      document.getElementById('uiGpsAcc').textContent = padFixed(gps.acc, 4, '0', false) + 'M';
+
+      let pubIp = 'OFFLINE';
+      if (navigator.onLine) {
+        try {
+          const r = await fetch('https://ipify.org', { cache: 'no-store' });
+          if (r.ok) pubIp = (await r.json()).ip || 'UNKNOWN';
+        } catch (e) {}
+      }
+      document.getElementById('uiPubIp').textContent = pubIp;
+
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const appMode = !navigator.onLine ? 'FILE-OFF' : (isStandalone ? 'STND-PWA' : 'TABS-BRW');
+      document.getElementById('uiAppMode').textContent = appMode;
+
+      const execUrl = document.getElementById('inWebUrl').value.trim() || DEFAULT_EXEC_URL;
+      const payload = {
+        recordUid: genUid(10),
+        triggerMode: trigMode,
+        clientUnixMs: Date.now(),
+        tzOffsetMin: -new Date().getTimezoneOffset(),
+        rawIana: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Cairo',
+        deviceUid: getDeviceUid(),
+        appMode: appMode,
+        appName: 'Field Register V03.00',
+        webAppUrl: execUrl,
+        quickLocName: quickName,
+        lflr: document.getElementById('inFloorTag').value.trim() || quickName,
+        wfsn: document.getElementById('inWfsn').value.trim(),
+        clsm: document.getElementById('inClsm').value.trim(),
+        cmnt: document.getElementById('inCmnt').value.trim(),
+        publicIp: pubIp,
+        lat: gps.lat, lon: gps.lon, alt: gps.alt, acc: gps.acc, gpsStatus: gps.gpsStatus,
+        v03Axes: {
+          EVND: document.getElementById('axEvnd').value,
+          EVNS: document.getElementById('axEvns').value,
+          EVFR: document.getElementById('axEvfr').value,
+          EVDM: document.getElementById('axEvdm').value,
+          EVNT: document.getElementById('axEvnt').value,
+          EVIM: document.getElementById('axEvim').value,
+          EVTS: document.getElementById('axEvts').value,
+          EVPR: document.getElementById('axEvpr').value,
+          EVFN: document.getElementById('axEvfn').value,
+          EVMD: document.getElementById('axEvmd').value,
+          EVOC: document.getElementById('axEvoc').value,
+          EVRK: document.getElementById('axEvrk').value,
+          CASE: document.getElementById('axCase').value.trim()
+        }
+      };
+
+      if (!navigator.onLine) {
+        const q = getQueue(); q.push(payload); setQueue(q);
+        setStatus('📦 Офлайн: сохранено в очередь (' + payload.recordUid + ').');
+        return;
+      }
+
+      try {
+        const res = await fetch(execUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const j = await res.json();
+        if (j && j.ok) {
+          setStatus('✅ #' + j.id + ' «' + quickName + '» • ' + j.geohash + ' [' + (j.gcnt || '000001') + ']');
+          if (getQueue().length > 0) flushOfflineQueue();
+        } else {
+          throw new Error((j && j.error) || 'Ошибка сервера');
+        }
+      } catch (err) {
+        const q2 = getQueue(); q2.push(payload); setQueue(q2);
+        setStatus('📦 В очереди (' + err.message + ').');
+      }
+    }
+
+    async function flushOfflineQueue() {
+      const q = getQueue();
+      if (!q.length) return setStatus('Очередь пуста.');
+      if (!navigator.onLine) return setStatus('Нет сети для синхронизации (' + q.length + ' в очереди).');
+      const execUrl = document.getElementById('inWebUrl').value.trim() || DEFAULT_EXEC_URL;
+      setStatus('Отправка ' + q.length + ' записей из очереди...');
+      try {
+        const res = await fetch(execUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ batch: q })
+        });
+        const j = await res.json();
+        if (j && j.ok) {
+          setQueue([]);
+          setStatus('✅ Синхронизировано записей: ' + (j.count || q.length));
+        }
+      } catch (e) {
+        setStatus('Ошибка синхронизации: ' + e.message);
+      }
+    }
+
+    document.getElementById('uiDevUid').textContent = getDeviceUid();
+    updateEvnsOptions();
+    setQueue(getQueue());
+    const badge = document.getElementById('netBadge');
+    badge.textContent = navigator.onLine ? 'ONLINE' : 'OFFLINE';
+    badge.className = 'badge ' + (navigator.onLine ? 'ok' : 'offline');
+    window.addEventListener('online', function() {
+      badge.textContent = 'ONLINE'; badge.className = 'badge ok'; flushOfflineQueue();
+    });
+    window.addEventListener('offline', function() {
+      badge.textContent = 'OFFLINE'; badge.className = 'badge offline';
+    });
+  </script>
+</body>
+</html>
